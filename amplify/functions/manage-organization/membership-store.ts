@@ -27,6 +27,10 @@ export interface MembershipRecord {
 /** The most rows one organization may hold, removed members included. */
 export const MAX_MEMBERSHIPS = 200
 
+// Above MAX_MEMBERSHIPS: two invitations at once can pass the seat check together, and an organization one row over
+// must still list, delete and manage roles.
+const MAX_MEMBERSHIP_ROWS_READ = 250
+
 export function buildMembershipId(organizationId: string, userId: string): string {
   return `${organizationId}#${userId}`
 }
@@ -48,7 +52,7 @@ export async function getMembership(
 
 /**
  * Every membership of one organization, removed ones included, through `OrganizationIdIndex`. More than
- * `MAX_MEMBERSHIPS` rows is refused rather than read.
+ * `MAX_MEMBERSHIP_ROWS_READ` rows is refused rather than read.
  */
 export async function listMembershipsByOrganization(
   organizationId: string,
@@ -66,7 +70,7 @@ export async function listMembershipsByOrganization(
       }),
     )
     rows.push(...((response.Items ?? []) as MembershipRecord[]))
-    if (rows.length > MAX_MEMBERSHIPS) {
+    if (rows.length > MAX_MEMBERSHIP_ROWS_READ) {
       return 'OVER_LIMIT'
     }
     startKey = response.LastEvaluatedKey

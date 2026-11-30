@@ -148,6 +148,22 @@ describe('INVITE_MEMBER', () => {
     })
   })
 
+  it('refuses an invitation once the organization holds MAX_MEMBERSHIPS rows', async () => {
+    seedOrganization()
+    for (let index = 0; index < 199; index += 1) {
+      given(TABLES.membership, `${ORG}#gone-${index}`, {
+        organizationId: ORG,
+        roleId: VIEWER_ROLE,
+        status: 'REMOVED',
+        userId: `gone-${index}`,
+      })
+    }
+    await expect(harness.refusal('manageOrganization', INVITE, OWNER)).resolves.toMatchObject({
+      code: 'ORGANIZATION_MEMBERSHIP_LIMIT_REACHED',
+    })
+    expect(cognito.createInvitedAccount).not.toHaveBeenCalled()
+  })
+
   it('refuses a role from another organization', async () => {
     seedOrganization()
     given(TABLES.role, 'role-foreign', { baseLevel: 'STANDARD', organizationId: 'org-elsewhere' })
