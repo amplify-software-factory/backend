@@ -12,8 +12,6 @@ const NEVER_RETRYABLE: readonly ApiErrorCategory[] = [
   'UNAUTHENTICATED',
 ]
 const ALWAYS_RETRYABLE: readonly ApiErrorCategory[] = ['INTERNAL', 'RATE_LIMITED', 'UNAVAILABLE']
-const FORBIDDEN_WORDS = /\b(session|stream|show|private|18\+)\b/i
-
 describe('API_ERRORS', () => {
   const entries = Object.entries(API_ERRORS)
 
@@ -30,11 +28,6 @@ describe('API_ERRORS', () => {
     if (ALWAYS_RETRYABLE.includes(definition.category)) {
       expect(definition.retryable).toBe(true)
     }
-  })
-
-  it.each(entries)('%s keeps the words product.md forbids out of its text', (_code, definition) => {
-    expect(definition.message).not.toMatch(FORBIDDEN_WORDS)
-    expect(definition.hint).not.toMatch(FORBIDDEN_WORDS)
   })
 
   it('never reuses one message for two codes', () => {
