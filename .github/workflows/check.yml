@@ -1,0 +1,40 @@
+# The gates that need no AWS account, run on every pull request into main. amplify.yml runs them again,
+# with the deploy, after the merge; this file reports them before it.
+name: check
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Full history: the betterleaks step scans every commit, not only the tip.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # Corepack resolves pnpm from `packageManager` in package.json, as amplify.yml does.
+      - run: corepack enable pnpm
+      - run: pnpm install --frozen-lockfile
+      # Same version and download as amplify.yml, so a finding here reproduces there.
+      - name: Install betterleaks
+        run: |
+          BETTERLEAKS_VERSION=1.10.1
+          curl -sSL "https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz -C "$RUNNER_TEMP" betterleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: pnpm lint
+      - run: pnpm exec knip
+      # --config: betterleaks 1.10 reads .betterleaks.toml only when told to.
+      - run: betterleaks git --config .betterleaks.toml --no-banner --redact --verbose
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm schema:check
+      - run: pnpm synth:check

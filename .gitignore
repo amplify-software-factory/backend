@@ -1,0 +1,29 @@
+# OSX
+.DS_Store
+
+# node.js
+node_modules/
+pnpm-debug.log
+
+# pnpm's content-addressable store, kept in-tree in CI so amplify.yml can cache it
+.pnpm-store/
+
+# Amplify — local sandbox state and generated artifacts
+.amplify
+
+# Deploy outputs. CI generates these and publishes them to the platform repo; they are never
+# committed here and never hand-edited (backend §9.4).
+amplify_outputs*
+amplifyconfiguration*
+
+# Local output of `pnpm schema:generate`. Generated from amplify/data on demand, and CI publishes the
+# authoritative copy to platform-config — so a copy here is scratch, never a source of truth.
+.schema-types/
+
+# testing
+/coverage
+
+# Environment — real values are per-developer
+.env
+.env.local
+.env.*.local

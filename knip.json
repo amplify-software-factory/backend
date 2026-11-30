@@ -1,0 +1,16 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "amplify/backend.ts",
+    "amplify/data/resource.ts",
+    "amplify/functions/*/handler.ts",
+    "scripts/*/*.{mts,mjs}",
+    "scripts/smoke/suites/*.mts"
+  ],
+  "ignoreDependencies": ["esbuild"],
+  "ignoreIssues": {
+    "amplify/config/alarms-config.ts": ["files"],
+    "amplify/data/**": ["exports", "types"]
+  },
+  "project": ["amplify/**/*.{ts,js}", "scripts/**/*.{mts,mjs}"]
+}

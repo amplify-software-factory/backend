@@ -1,0 +1,36 @@
+# A fast local net, not the gate: CI (amplify.yml) is authoritative (universal §13.6).
+#
+# Install: `pnpm install` runs it via the `prepare` script. Manually: `pnpm exec lefthook install`.
+# Prerequisite: betterleaks on PATH (`brew install betterleaks`).
+pre-commit:
+  parallel: true
+  jobs:
+    # Biome fixes what it can safely and re-stages the result; only unsafe findings fail the commit.
+    - name: biome
+      glob: '*.{cjs,cts,js,json,jsonc,mjs,mts,ts}'
+      run: pnpm exec biome check --write --error-on-warnings --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      stage_fixed: true
+    # Staged content only, so a secret is caught before it reaches history. Accepted findings: .betterleaksignore.
+    - name: secrets
+      run: betterleaks git --config .betterleaks.toml --staged --no-banner --redact
+pre-push:
+  parallel: true
+  jobs:
+    # The whole of amplify/: a type error often surfaces in a file that depends on the edit.
+    - name: typecheck
+      run: pnpm typecheck
+    # Repo-wide: a rule that reads the importing file is invisible when only the edited file is linted.
+    - name: lint
+      run: pnpm lint
+    # Dead exports and unused files (knip).
+    - name: unused
+      run: pnpm exec knip
+    # Transpile-only, so it catches behaviour tsc cannot see. Slower than a staged lint, hence push.
+    - name: test
+      run: pnpm test
+    # Local and offline: a broken schema-types transform otherwise shows in CI's postBuild, after a deploy.
+    - name: schema
+      run: pnpm schema:check
+    # The GraphQL transformer: relationship pairing and @auth are checked only when the data construct builds.
+    - name: synth
+      run: pnpm synth:check

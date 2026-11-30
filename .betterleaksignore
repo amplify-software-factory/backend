@@ -1,0 +1,8 @@
+# Accepted findings, one fingerprint per line, as betterleaks reports it. Read from the directory betterleaks runs in
+# (`--gitleaks-ignore-path`, default `.`); every call here runs from the repo root.
+#
+# Empty on purpose. Smoke-kit test passwords are allowed by rule and path in .betterleaks.toml, so they need no line here.
+# Before adding a line, confirm the value really is not a live credential; a wrong entry here silences the scanner for good.
+#
+# A custom top-level `prefilter` is not an option: with `[extend] useDefault` the default config's prefilter replaces
+# yours, silently (universal §13.5). List known hits here instead.

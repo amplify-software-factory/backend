@@ -1,0 +1,22 @@
+# pnpm is the package manager in every repo of this workspace. Settings live here, not in `.npmrc`, which pnpm reads
+# for auth and registry values only.
+#
+# No `nodeLinker`: pnpm's strict default lets a package import only what it declares. app sets `hoisted`
+# because React Native's native tooling cannot follow symlinks. That constraint is app's, not this repo's.
+#
+# Build scripts are blocked unless listed. `strictDepBuilds` fails the install on any unlisted one.
+# esbuild and @parcel/watcher need their platform binaries. lefthook links its binary in its install script.
+# core-js only prints a funding notice.
+# @aws-amplify/hosting arrives through the ampx CLI and only prints a preview notice. `false` stops
+# `strictDepBuilds` from failing the install with ERR_PNPM_IGNORED_BUILDS.
+allowBuilds:
+  '@aws-amplify/hosting': false
+  '@parcel/watcher': true
+  core-js: false
+  esbuild: true
+  lefthook: true
+# 1440 minutes (24 hours). Declared explicitly: left implicit, pnpm falls back to a version that is too new
+# instead of failing. This also turns `minimumReleaseAgeStrict` on.
+# TODO: raise to 4320 (72 hours) once the dependencies settle. At 72h, anything adopted in the last three
+# days blocks a clean install and needs a `minimumReleaseAgeExclude` entry.
+minimumReleaseAge: 1440

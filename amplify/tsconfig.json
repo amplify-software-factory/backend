@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    // The two AppSync JS resolvers under `data/` are the only `.js` files here, and without these two flags
+    // `tsc` did not look at them at all — which is half of why a bad resolver reached a deploy and rolled the
+    // `main` stack back. Type checking cannot see APPSYNC_JS's *syntax* restrictions (TypeScript happily accepts
+    // optional chaining and down-levels it), but it does see a misspelled `extensions` method, a wrong handler
+    // signature and a malformed filter object, which is the larger half of the mistakes available here.
+    //
+    // WARNING: **this is not a substitute for a deploy.**
+    "allowJs": true,
+    "checkJs": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "paths": {
+      "$amplify/*": ["../.amplify/generated/*"]
+    },
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "es2022"
+  }
+}

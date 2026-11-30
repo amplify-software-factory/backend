@@ -1,0 +1,63 @@
+version: 1
+backend:
+  phases:
+    preBuild:
+      commands:
+        # Reads .nvmrc; a no-op when the build image already has that major.
+        - nvm install
+        # Not in the Amplify build image. Pinned to the version developers run locally, so a finding reproduces on a laptop.
+        - |
+          BETTERLEAKS_VERSION=1.10.1
+          curl -sSL "https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz -C /tmp betterleaks
+          sudo mv /tmp/betterleaks /usr/local/bin/betterleaks
+          betterleaks version
+    build:
+      commands:
+        # Tells ampx this is a CI environment.
+        - export CI=1
+        # The branch is the environment: main or prod, nothing else deploys. Checked again at synth (amplify/config/deploy-env.ts).
+        - |
+          case "$AWS_BRANCH" in
+            main | prod) echo "Branch $AWS_BRANCH → environment $AWS_BRANCH" ;;
+            *) echo "❌ Branch '$AWS_BRANCH' is not an environment; only main and prod deploy."; exit 1 ;;
+          esac
+        # WARNING: do not export ENV. The table-name suffix comes from CDK context, not from the environment.
+        # Corepack resolves pnpm from `packageManager` in package.json, so the CI version cannot drift from the developer's.
+        - corepack enable pnpm
+        # --store-dir keeps the store inside the build workspace, so the cache block below can persist it.
+        - pnpm install --frozen-lockfile --store-dir .pnpm-store
+        # Quality gates, fastest first, so a failure surfaces in seconds rather than after the deploy.
+        - pnpm lint
+        # Dead exports and unused files (knip.json).
+        - pnpm exec knip
+        # Full-history scan. Catches what bypassed lefthook's staged scan (--no-verify, older commits, web-UI edits).
+        # --config: betterleaks 1.10 reads .betterleaks.toml only when told to.
+        - betterleaks git --config .betterleaks.toml --no-banner --redact --verbose
+        - pnpm typecheck
+        # Transpile-only, so it sees what tsc cannot.
+        - pnpm test
+        # Runs before the deploy. postBuild runs after it, and a broken transform found there would be found once infrastructure has changed.
+        - pnpm schema:check
+        # A first deploy needs no secret step: each missing secret gets a placeholder, and an existing one is never touched.
+        - ./scripts/secrets/secrets-set-placeholders.sh --app "$AWS_APP_ID" "$AWS_BRANCH"
+        - pnpm exec ampx pipeline-deploy --branch $AWS_BRANCH --app-id "$AWS_APP_ID"
+    postBuild:
+      commands:
+        # pipeline-deploy does not leave amplify_outputs.json on disk, so generate it.
+        - pnpm exec ampx generate outputs --branch $AWS_BRANCH --app-id "$AWS_APP_ID" --format json --out-dir .
+        # Publishes it and the schema types to platform-config/backend-config/$AWS_BRANCH (backend §9.4). Needs GITHUB_TOKEN with write access, set in the Amplify console; without it the script warns and exits 0.
+        - ./scripts/ci/publish-platform-config.sh "$AWS_BRANCH"
+  cache:
+    paths:
+      - .pnpm-store/**/*
+frontend:
+  phases:
+    build:
+      commands:
+        - echo "No frontend build required"
+  artifacts:
+    baseDirectory: .
+    files:
+      - '**/*'
+  cache:
+    paths: []

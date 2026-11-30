@@ -1,0 +1,22 @@
+# betterleaks config. Extends the built-in ruleset with our own credential formats and path-scoped allowlists.
+# Keep it in step with web's copy. Accepted one-off findings live in .betterleaksignore instead.
+#
+# WARNING: **betterleaks reads this file only when told to.** Every call passes `--config .betterleaks.toml`
+# (lefthook.yml, amplify.yml, .github/workflows/check.yml). A call without it scans with the default rules,
+# and the allowlist below is ignored.
+#
+# WARNING: **`useDefault = true` keeps the built-in rules and prefilter.** Never add a top-level `prefilter`
+# here — with `useDefault` the default prefilter silently replaces it (universal §13.5).
+#
+# Placeholder: no project-specific rules yet. Add a `[[rules]]` block when a credential of our own
+# gets a recognisable prefix, one rule per kind so a finding names which.
+title = "backend"
+
+[extend]
+useDefault = true
+
+# Smoke kit and suites: random per-run passwords for temporary test accounts, passed to the SDK. Not credentials.
+[[allowlists]]
+description = "Smoke kit random test passwords: generic-password in scripts/smoke, every other rule still scans"
+targetRules = ["generic-password"]
+paths = ['''scripts/smoke/.*\.mts''']
