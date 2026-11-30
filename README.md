@@ -6,7 +6,8 @@ the GraphQL API, the tables, storage, the CDN and every Lambda, and ships what m
 - sign-in with email, Google and Apple, with sign-up linking;
 - users, organizations with members, roles, invitations and ownership transfer;
 - onboarding progress, legal acceptance, notifications and their counters, the audit log, idempotent writes;
-- device installs, an assets bucket behind a CDN, alarms, a Stripe webhook receiver;
+- device installs, an assets bucket behind a CDN, a Stripe webhook receiver;
+- alarms, off by default because they are billed: `amplify/config/alarms-config.ts` says how to turn them on;
 - live smoke checks, release scripts and CI.
 
 The sample product is called Sampleco. Its name, identifiers and GitHub organization live in

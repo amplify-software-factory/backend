@@ -63,12 +63,6 @@ function alarmOnFunctionErrors(alarmTopic: Topic, { label, target }: AlarmTarget
   alarm.addAlarmAction(new SnsAction(alarmTopic))
 }
 
-/**
- * Alarm when anything lands in a dead-letter queue.
- *
- * A message here is a stream record that exhausted its retries — work that will not happen unless somebody
- * does something. There is no threshold at which that is acceptable, so one message fires it.
- */
 // serveRoute answers a fault as INTERNAL, so Lambda Errors never moves for it. RouteFaults counts those; any count is a bug on our side.
 // Refusals a caller can act on are not counted.
 function alarmOnRouteFaults(alarmTopic: Topic, { label, target }: AlarmTarget<IFunction>): void {
@@ -90,6 +84,12 @@ function alarmOnRouteFaults(alarmTopic: Topic, { label, target }: AlarmTarget<IF
   alarm.addAlarmAction(new SnsAction(alarmTopic))
 }
 
+/**
+ * Alarm when anything lands in a dead-letter queue.
+ *
+ * A message here is a stream record that exhausted its retries — work that will not happen unless somebody
+ * does something. There is no threshold at which that is acceptable, so one message fires it.
+ */
 function alarmOnQueueDepth(alarmTopic: Topic, { label, target }: AlarmTarget<IQueue>): void {
   const alarm = new Alarm(target.stack, `${label}DeadLetterAlarm`, {
     alarmDescription: `${label} dropped a record after exhausting retries. It will not be reprocessed.`,
