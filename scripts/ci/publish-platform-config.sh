@@ -130,8 +130,11 @@ fi
 cd "$TEMP_DIR"
 
 # Local to this clone — never touches the runner's global git config.
-git config user.email "ci@$(read_project_config identifier).invalid"
-git config user.name "$(read_project_config displayName) CI"
+# Assigned first: `set -e` ignores a failed substitution inside an argument, and would commit as `ci@.invalid`.
+PROJECT_IDENTIFIER="$(read_project_config identifier)"
+PROJECT_DISPLAY_NAME="$(read_project_config displayName)"
+git config user.email "ci@$PROJECT_IDENTIFIER.invalid"
+git config user.name "$PROJECT_DISPLAY_NAME CI"
 
 # platform-config uses `main`, but resolve it rather than assume it.
 if git rev-parse --verify --quiet HEAD >/dev/null; then
