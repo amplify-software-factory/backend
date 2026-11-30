@@ -67,6 +67,9 @@ Google and Apple need the redirect URLs of your user pool's domain; Stripe needs
 
 ## Start a new project from this repo
 
+`npx create-amplify-software-factory <folder>` does steps 1 and 2 for this repo and the other template layers
+(web, platform-config, .kiro) at once, and commits the result. The steps below are the same work by hand.
+
 1. Clone it and keep its history, so template updates merge cleanly later:
    `git clone git@github.com:amplify-software-factory/backend.git backend`, then
    `git remote rename origin template`.
