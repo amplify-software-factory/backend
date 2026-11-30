@@ -3,8 +3,8 @@
  *
  *   1. **A negative badge is impossible.** The decrement carries a floor guard, and no unused expression value
  *      rides along on the increment — DynamoDB rejects the whole request for one.
- *   2. **One bad record fails alone.** It comes back as a `batchItemFailure` rather than throwing, so the rest
- *      of the batch is not redelivered.
+ *   2. **The first bad record stops the batch.** It comes back as a `batchItemFailure` rather than throwing, and
+ *      no later record is applied, because Lambda redelivers every record from the failed one on.
  *   3. **A record with no recipient is dropped, not failed.** Retrying cannot conjure a recipient, and a poison
  *      record would stall the badge for every other user sharing the shard.
  */
@@ -115,20 +115,25 @@ describe('sync-notification-counter handler', () => {
     expect(result).toEqual({ batchItemFailures: [] })
   })
 
-  it('fails one record without failing its batch', async () => {
-    documentMock.on(UpdateCommand).rejectsOnce(new Error('throughput exceeded')).resolves({})
+  it('stops at the first failed record, so the replay does not count a later one twice', async () => {
+    documentMock
+      .on(UpdateCommand)
+      .resolvesOnce({})
+      .rejectsOnce(new Error('throughput exceeded'))
+      .resolves({})
 
     const result = await handler(
       streamEvent([
+        { eventID: 'first', eventName: 'INSERT', newImage: unread },
         { eventID: 'bad', eventName: 'INSERT', newImage: unread },
-        { eventID: 'good', eventName: 'INSERT', newImage: unread },
+        { eventID: 'later', eventName: 'INSERT', newImage: unread },
       ]),
       {} as never,
       () => {},
     )
 
     expect(result).toEqual({ batchItemFailures: [{ itemIdentifier: 'seq-bad' }] })
-    // The second record was still attempted rather than abandoned with the first.
+    // Lambda replays from `seq-bad`, which redelivers `later`; applying it now would count it twice.
     expect(documentMock.commandCalls(UpdateCommand)).toHaveLength(2)
   })
 

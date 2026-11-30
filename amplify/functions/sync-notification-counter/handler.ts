@@ -4,9 +4,9 @@
  *
  * ─── Failures return rather than throw ───
  *
- * One bad record returns as a `batchItemFailure` so it retries alone instead of poisoning its batch, which
- * depends on `reportBatchItemFailures` on the event source mapping. Nobody is waiting on this function, so
- * unlike the interactive mutations in this repo it logs and reports rather than surfacing an error to a caller.
+ * The first bad record returns as a `batchItemFailure`, which depends on `reportBatchItemFailures` on the event
+ * source mapping. Nobody is waiting on this function, so unlike the interactive mutations in this repo it logs and
+ * reports rather than surfacing an error to a caller.
  *
  * ─── A drifted counter fails the record instead of forcing itself ───
  *
@@ -103,6 +103,8 @@ export const handler: DynamoDBStreamHandler = async (event) => {
         recipientUserId,
       })
       batchItemFailures.push(...toBatchItemFailures(record))
+      // Lambda redelivers every record from this one on; applying a later one now would count it twice.
+      break
     }
   }
 
