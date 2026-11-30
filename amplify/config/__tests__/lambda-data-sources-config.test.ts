@@ -88,7 +88,10 @@ function readDependsOn(stack: Stack, logicalId: string): string[] {
   return (resources[logicalId].DependsOn as string[] | undefined) ?? []
 }
 
-describe('setupLambdaDataSources', () => {
+// The first synth loads aws-cdk-lib, which takes over the 5 s default while pre-push runs synth and typecheck too.
+const CDK_SYNTH_TIMEOUT_MS = 30_000
+
+describe('setupLambdaDataSources', { timeout: CDK_SYNTH_TIMEOUT_MS }, () => {
   it('registers one data source per Lambda, under the name invokeLambda points at', () => {
     const { data, lambdas, stack } = buildStack()
     setupLambdaDataSources({ data, lambdas })
