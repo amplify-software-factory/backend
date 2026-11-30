@@ -25,8 +25,10 @@ my-project/
   web/                the browser client, only needed to try a change end to end
 ```
 
-`pnpm smoke` reads `platform-config/backend-config/<env>/amplify_outputs.json`. The standards and specs the comments
-refer to are in `.kiro/steering/`.
+`pnpm smoke` against `main` or `prod` reads `platform-config/backend-config/<env>/amplify_outputs.json`; against a
+sandbox it reads the `amplify_outputs.json` that `pnpm sandbox` writes in this folder, so the folder must be named
+`backend`. Only `backend/` is needed for `pnpm check` and a sandbox. The standards and specs the comments refer to are
+in `.kiro/steering/`.
 
 ## Prerequisites
 
@@ -34,7 +36,8 @@ refer to are in `.kiro/steering/`.
 - pnpm: the version in `packageManager`, through Corepack.
 - betterleaks: the version pinned as `BETTERLEAKS_VERSION` in `amplify.yml`, on your `PATH` (`brew install betterleaks`).
 - AWS CLI with credentials for your sandbox account (IAM Identity Center works well). The smoke kit uses the shell's
-  credentials.
+  credentials. The first `pnpm sandbox` in a new account or region stops and links to the Amplify console page that
+  bootstraps it; run it again after that.
 
 ## Quick start
 
@@ -70,8 +73,8 @@ Google and Apple need the redirect URLs of your user pool's domain; Stripe needs
 2. Change `amplify/config/project-config.ts` (name, identifier, metric namespace, mobile scheme, web origins, GitHub
    organization) and `amplify/auth/email-brand.ts` (colours, one-line pitch). Change `name` and `description` in
    `package.json`: the sandbox stack name comes from `name`.
-3. Run `pnpm check`. A test fails if the new display name appears in any file but `project-config.ts`, and
-   `grep -ri sampleco . --exclude-dir=node_modules` finds any old value you missed.
+3. Run `pnpm install` and `pnpm check`. A test fails if the new display name appears in any file but
+   `project-config.ts`, and `grep -ri sampleco . --exclude-dir=node_modules` finds any old value you missed.
 4. Create your own repo, `git remote add origin <its URL>`, and push `main`.
 5. In the Amplify Console, connect the repo and add the `main` and `prod` branches. Each branch is one environment;
    `main` is disposable, only `prod` keeps its tables and buckets.
@@ -87,7 +90,8 @@ git merge template/main
 pnpm install && pnpm check
 ```
 
-A conflict in `project-config.ts`, `email-brand.ts` or `package.json` keeps your values.
+A conflict in `project-config.ts`, `email-brand.ts`, `package.json` or a doc you rewrote (`README.md`) keeps your
+values.
 
 ## Commands
 
