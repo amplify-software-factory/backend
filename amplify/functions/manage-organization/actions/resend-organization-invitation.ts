@@ -9,7 +9,12 @@ import type { Actor } from '../../shared/actor'
 import { apiError } from '../../shared/api-error'
 import type { RouteRequest } from '../../shared/serve-route'
 import { buildAuditTransactItem } from '../build-audit-transact-item'
-import { getCognitoAccount, resendInvitation, restartInvitation } from '../cognito-store'
+import {
+  getCognitoAccount,
+  resendInvitation,
+  restartInvitation,
+  setSignInEnabled,
+} from '../cognito-store'
 import { readTargetMembership, requireCallerAuthority } from '../organization-access'
 import { readOrganizationId } from '../organization-policy'
 import { readInvitationContext } from '../read-invitation-context'
@@ -39,6 +44,8 @@ export async function resendOrganizationInvitation(
     throw apiError('ORGANIZATION_MEMBERSHIP_NOT_FOUND')
   }
   const invitation = await readInvitationContext(organization, callerId, request)
+  // An invitation enables the account after its claim; this finishes one whose enable failed.
+  await setSignInEnabled(email, true)
   if (account.status === 'FORCE_CHANGE_PASSWORD') {
     await resendInvitation(email, invitation)
   } else {

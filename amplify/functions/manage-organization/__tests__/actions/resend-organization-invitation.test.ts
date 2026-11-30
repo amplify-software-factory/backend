@@ -31,6 +31,7 @@ describe('manageOrganizationMember', () => {
     seedMember(MEMBER, VIEWER_ROLE, 'INVITED')
     cognito.getCognitoAccount.mockResolvedValue({ status: 'FORCE_CHANGE_PASSWORD', sub: MEMBER })
     await harness.call('manageOrganizationMember', memberAction('RESEND_INVITATION'), OWNER)
+    expect(cognito.setSignInEnabled).toHaveBeenCalledWith(`${MEMBER}@example.com`, true)
     expect(cognito.resendInvitation).toHaveBeenCalledWith(`${MEMBER}@example.com`, INVITATION_EMAIL)
     expect(sentAuditEntries()).toMatchObject([
       { eventCode: 'ORGANIZATION_MEMBERSHIP_INVITATION_RESENT' },

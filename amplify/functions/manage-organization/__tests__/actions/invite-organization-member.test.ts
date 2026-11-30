@@ -104,6 +104,20 @@ describe('INVITE_MEMBER', () => {
       'attribute_exists(id) AND attribute_not_exists(organizationId)',
     )
   })
+
+  it('leaves a free account untouched when another organization claims it first', async () => {
+    seedOrganization()
+    seedUser('free-1', { organizationId: undefined, status: 'ACTIVE' })
+    cognito.createInvitedAccount.mockRejectedValue(usernameExists())
+    cognito.getCognitoAccount.mockResolvedValue({ status: 'CONFIRMED', sub: 'free-1' })
+    documentMock.on(TransactWriteCommand).rejects(conditionFailed())
+    await expect(harness.refusal('manageOrganization', INVITE, OWNER)).resolves.toMatchObject({
+      code: 'USER_ALREADY_IN_ORGANIZATION',
+    })
+    expect(cognito.setSignInEnabled).not.toHaveBeenCalled()
+    expect(cognito.restartInvitation).not.toHaveBeenCalled()
+  })
+
   it('refuses a free account whose user is deleted', async () => {
     seedOrganization()
     seedUser('gone-1', { organizationId: undefined, status: 'DELETED' })

@@ -223,10 +223,6 @@ export async function inviteOrganizationMember(
         : 'USER_ALREADY_IN_ORGANIZATION',
     )
   }
-  if (mode === 'REINSTATE' || mode === 'JOIN') {
-    await setSignInEnabled(email, true)
-    await restartInvitation(email, invitationEmail)
-  }
 
   const items = buildInvitationItems({
     callerId,
@@ -238,5 +234,11 @@ export async function inviteOrganizationMember(
     userId,
   })
   await sendTransaction(items, 'USER_ALREADY_IN_ORGANIZATION')
+  // After the claim, so a refused invitation never resets the password of an account another organization won.
+  // A failure here leaves an INVITED member that RESEND_INVITATION recovers.
+  if (mode === 'REINSTATE' || mode === 'JOIN') {
+    await setSignInEnabled(email, true)
+    await restartInvitation(email, invitationEmail)
+  }
   return { membershipStatus: 'INVITED', organizationId, outcome: 'APPLIED' } as const
 }
