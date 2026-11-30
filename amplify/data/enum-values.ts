@@ -85,7 +85,15 @@ export const ONBOARDING_STEPS = ['PROFILE'] as const
 // Roles
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const APPROVAL_ABILITIES = ['MANAGE_MEMBERS'] as const
+/**
+ * Role grids are stored, returned and compared (`UNCHANGED`) in list order, so a list that features spread into is
+ * kept A–Z whatever order the spreads come in.
+ */
+function sortedValues<const T extends readonly string[]>(values: T): T {
+  return [...values].sort() as readonly string[] as T
+}
+
+export const APPROVAL_ABILITIES = sortedValues(['MANAGE_MEMBERS'])
 
 /** The acts on an existing role beyond editing its fields (`manageOrganizationRole`). */
 export const ORGANIZATION_ROLE_ACTIONS = ['DELETE'] as const
@@ -103,7 +111,7 @@ export const ROLE_BASE_LEVELS = ['ADMIN', 'MANAGER', 'RESTRICTED', 'STANDARD'] a
 export const ROLE_CAPABILITIES = ['BUY_CREDITS'] as const
 
 /** Notifications and a member's own settings are always on, so they are not features. */
-export const ROLE_FEATURES = ['BILLING_AND_PLANS', 'TEAM_AND_ACCESS'] as const
+export const ROLE_FEATURES = sortedValues(['BILLING_AND_PLANS', 'TEAM_AND_ACCESS'])
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Legal and audit
