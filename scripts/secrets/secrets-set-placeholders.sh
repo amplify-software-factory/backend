@@ -100,6 +100,10 @@ fi
 echo "🔐 Checking ${#SECRET_NAMES[@]} sandbox secrets..."
 for name in "${SECRET_NAMES[@]}"; do
   if grep -Eq "^ *- ${name}\$" <<<"$existing"; then continue; fi
-  placeholder_value "$name" | pnpm exec ampx sandbox secret set "$name" >/dev/null 2>&1
+  if ! output="$(placeholder_value "$name" | pnpm exec ampx sandbox secret set "$name" 2>&1)"; then
+    echo "❌ Could not set the sandbox secret $name:"
+    echo "$output"
+    exit 1
+  fi
   warn_placeholder "$name"
 done
