@@ -54,9 +54,10 @@ const TRUSTED_PROVIDERS: ReadonlySet<string> = new Set(['Google', 'SignInWithApp
  * - **Not confirmed** is the pre-hijack. Cognito enforces alias uniqueness only among *confirmed* users,
  *   so an attacker can sign up natively with somebody else's address, never confirm, and wait. Linking
  *   into that row hands them the real owner's account.
- *   own unauthenticated Lambda, not through a side door.
+ * - **Disabled** is an account someone turned off on purpose; a new sign-in identity must not reopen it.
  * - **Email not verified** means the address was never proven on this account either, so matching on it
  *   proves nothing about who owns it.
+ * - **Staff** accounts are never linked into, so a provider sign-in can never gain staff access.
  */
 export function getLinkRefusal(destination: LinkDestination): LinkRefusal | undefined {
   // Checked before the status, and the order is the point. A federated user's status is
